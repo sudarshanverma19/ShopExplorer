@@ -14,6 +14,8 @@ import { Shop, UserLocation } from '../types';
 import { useShopsApi } from '../hooks/useShopsApi';
 import { calculateDistance } from '../utils/distance';
 import { useAuth } from '../hooks/useAuth';
+import AnalyticsDashboard from '../components/AnalyticsDashboard';
+import ForecastDashboard from '../components/ForecastDashboard';
 
 const Index = () => {
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
@@ -22,7 +24,7 @@ const Index = () => {
   const [editingShop, setEditingShop] = useState<Shop | null>(null);
   const [showCreateShop, setShowCreateShop] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
-  const [currentPage, setCurrentPage] = useState<'home' | 'profile' | 'about' | 'reviews'>('home');
+  const [currentPage, setCurrentPage] = useState<'home' | 'profile' | 'about' | 'reviews' | 'analytics' | 'forecast'>('home');
   const [locationPermission, setLocationPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [watchId, setWatchId] = useState<number | null>(null);
 
@@ -200,7 +202,7 @@ const Index = () => {
     }
   };
 
-  const handleNavigate = (page: 'home' | 'profile' | 'about' | 'reviews') => {
+  const handleNavigate = (page: 'home' | 'profile' | 'about' | 'reviews' | 'analytics' | 'forecast') => {
     setCurrentPage(page);
     setSelectedShop(null);
     setEditingShop(null);
@@ -315,6 +317,36 @@ const Index = () => {
           currentPage={currentPage}
         />
         <ReviewsPage />
+      </div>
+    );
+  }
+
+  if (currentPage === 'analytics') {
+    return (
+      <div>
+        <Navbar 
+          currentUserId={currentUserId}
+          userShopsCount={userShops.length}
+          onNavigate={handleNavigate}
+          onCreateShop={() => setShowCreateShop(true)}
+          currentPage={currentPage}
+        />
+        <AnalyticsDashboard onBack={() => handleNavigate('home')} />
+      </div>
+    );
+  }
+
+  if (currentPage === 'forecast') {
+    return (
+      <div>
+        <Navbar 
+          currentUserId={currentUserId}
+          userShopsCount={userShops.length}
+          onNavigate={handleNavigate}
+          onCreateShop={() => setShowCreateShop(true)}
+          currentPage={currentPage}
+        />
+        <ForecastDashboard shops={shops} onBack={() => handleNavigate('home')} />
       </div>
     );
   }

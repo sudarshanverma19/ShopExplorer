@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { User, Store, Home, Info, Star, Plus, LogOut } from 'lucide-react';
+import { User, Store, Home, Info, Star, Plus, LogOut, BarChart3, Brain } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import AuthModal from './AuthModal';
 
 interface NavbarProps {
   currentUserId: string;
   userShopsCount: number;
-  onNavigate: (page: 'home' | 'profile' | 'about' | 'reviews') => void;
+  onNavigate: (page: 'home' | 'profile' | 'about' | 'reviews' | 'analytics' | 'forecast') => void;
   onCreateShop: () => void;
   currentPage: string;
 }
@@ -17,6 +17,8 @@ const Navbar: React.FC<NavbarProps> = ({ currentUserId, userShopsCount, onNaviga
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'forecast', label: 'Forecast', icon: Brain },
     { id: 'about', label: 'About', icon: Info },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'profile', label: 'Profile', icon: User },

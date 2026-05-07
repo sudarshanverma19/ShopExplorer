@@ -1,6 +1,7 @@
 
 const express = require('express');
 const Shop = require('../models/Shop');
+const InventoryLog = require('../models/InventoryLog');
 const router = express.Router();
 
 // Get all shops
@@ -96,6 +97,22 @@ router.post('/', async (req, res) => {
   try {
     const shop = new Shop(req.body);
     const savedShop = await shop.save();
+
+    // Log initial inventory
+    if (savedShop.items && savedShop.items.length > 0) {
+      const logs = savedShop.items.map(item => ({
+        shopId: savedShop._id,
+        itemName: item.name,
+        action: 'created',
+        quantityBefore: 0,
+        quantityAfter: item.quantity,
+        quantityChanged: item.quantity,
+        reason: 'Shop created with initial inventory',
+        performedBy: req.body.createdBy || 'system'
+      }));
+      await InventoryLog.insertMany(logs);
+    }
+
     res.status(201).json(savedShop);
   } catch (error) {
     console.error('Error creating shop:', error);
@@ -109,14 +126,57 @@ router.post('/', async (req, res) => {
 // Update shop
 router.put('/:id', async (req, res) => {
   try {
+    // Get old shop state for inventory diff
+    const oldShop = await Shop.findById(req.params.id);
+    if (!oldShop) {
+      return res.status(404).json({ error: 'Shop not found' });
+    }
+
     const shop = await Shop.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
     );
-    if (!shop) {
-      return res.status(404).json({ error: 'Shop not found' });
+
+    // Log inventory changes
+    if (req.body.items) {
+      const logs = [];
+      for (const newItem of shop.items) {
+        const oldItem = oldShop.items.find(i => i.name.toLowerCase() === newItem.name.toLowerCase());
+        const oldQty = oldItem ? oldItem.quantity : 0;
+        if (oldQty !== newItem.quantity) {
+          logs.push({
+            shopId: shop._id,
+            itemName: newItem.name,
+            action: newItem.quantity > oldQty ? 'stock_in' : 'stock_out',
+            quantityBefore: oldQty,
+            quantityAfter: newItem.quantity,
+            quantityChanged: newItem.quantity - oldQty,
+            reason: 'Shop inventory updated',
+            performedBy: req.body.createdBy || 'system'
+          });
+        }
+      }
+      // Log removed items
+      for (const oldItem of oldShop.items) {
+        if (!shop.items.find(i => i.name.toLowerCase() === oldItem.name.toLowerCase())) {
+          logs.push({
+            shopId: shop._id,
+            itemName: oldItem.name,
+            action: 'deleted',
+            quantityBefore: oldItem.quantity,
+            quantityAfter: 0,
+            quantityChanged: -oldItem.quantity,
+            reason: 'Item removed from shop',
+            performedBy: req.body.createdBy || 'system'
+          });
+        }
+      }
+      if (logs.length > 0) {
+        await InventoryLog.insertMany(logs);
+      }
     }
+
     res.json(shop);
   } catch (error) {
     console.error('Error updating shop:', error);

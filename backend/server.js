@@ -4,6 +4,9 @@ const connectDB = require('./config/database');
 // const corsMiddleware = require('./middleware/cors');
 const shopRoutes = require('./routes/shops');
 const authRoutes = require('./routes/auth');
+const transactionRoutes = require('./routes/transactions');
+const analyticsRoutes = require('./routes/analytics');
+const forecastRoutes = require('./routes/forecast');
 const app = express();
 const cors = require('cors');
 
@@ -42,6 +45,12 @@ console.log('Mounting shop routes at /api/shops');
 app.use('/api/shops', shopRoutes);
 console.log('Mounting auth routes at /api/auth');
 app.use('/api/auth', authRoutes);
+console.log('Mounting transaction routes at /api/transactions');
+app.use('/api/transactions', transactionRoutes);
+console.log('Mounting analytics routes at /api/analytics');
+app.use('/api/analytics', analyticsRoutes);
+console.log('Mounting forecast routes at /api/forecast');
+app.use('/api/forecast', forecastRoutes);
 
 // Add a test route to verify auth routes are working
 app.get('/api/auth/test', (req, res) => {
